@@ -46,7 +46,7 @@ The package provides a number of functions for querying
 <https://umwelt.info> and representing the resulting datasets and their
 attached resources in R.
 
-## Example
+## Examples
 
 Example 1: Fetching by a direct URL
 
@@ -91,14 +91,14 @@ ids <- c(
 )
 datasets <- fetch_by_ids(ids)
 for (i in 1:dim(datasets)[1]) {
-  print(datasets[i,]$title)
+  print(datasets[i, ]$title)
 }
 ```
 
-Example 5: Fetching all possible values for the facet name organisation.
-This can be e.g. useful if you want to restrict the results to certain
-organisations when build your own query, so you know which organisations
-are available.
+Example 5: Fetching all possible values for the facet named
+‘organisation’. This can be e.g. useful if you want to restrict the
+results to certain organisations when building your own query, so you
+know which organisations are available.
 
 ``` r
 name <- "organisation"
@@ -144,6 +144,22 @@ this.
 result_list <- fetch_by_query(
   query = "(organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder') AND Abfallentsorgung"
 )
+```
+
+Example 8: Unnest columns. There is currently an issue with the arrow
+package, when unnesting some list-columns. In such cases, adjustments to
+the column types need to be made before unnesting them. This step needs
+to be repeated until all columns are unnested.
+
+``` r
+result_list <- fetch_by_query(
+  query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
+)
+
+attr(result_list$resources, "ptype") <- NULL
+class(result_list$resources) <- "list"
+
+result_list <- tidyr::unnest(result_list, "resources", names_sep = "_")
 ```
 
 ## Contributing

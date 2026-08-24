@@ -1,3 +1,7 @@
+# umweltapir 0.2.2
+
+* In some cases the unnesting does not work with arrow. In these cases the column type needs to be adjusted beforehand.
+
 # umweltapir 0.2.1
 
 * Operating systems which do not use UTF-8 as default lead to errors in the fetch functions, so the functions were changed to ensure correct encoding.

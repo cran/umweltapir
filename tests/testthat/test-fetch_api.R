@@ -101,3 +101,23 @@ test_that(".get_column_req", {
   req <- .get_column_req(.check_columns(columns), req)
   expect_equal(req$url, "https://md.umwelt.info/search/all?query=Luftqualit%C3%A4t&format=arrow_ipc&columns=id&columns=tags&columns=resources")
 })
+
+test_that("correct unnesting", {
+  testthat::skip_if_offline()
+
+  url <- "https://md.umwelt.info/search/all?query=Luftqualität"
+  columns <- c("source", "id", "regions", "organisations", "resources")
+
+  req <- httr2::request(url) |>
+    httr2::req_url_query(format = "arrow_ipc")
+
+  req <- .get_column_req(.check_columns(columns), req)
+
+  resp <- httr2::req_perform(req)
+  raw_bytes <- httr2::resp_body_raw(resp)
+
+  df <- as.data.frame(arrow::read_ipc_stream(raw_bytes)) |>
+    tidyr::unnest("organisations", names_sep = "_")
+
+  expect_type(df$organisations_label, "character")
+})

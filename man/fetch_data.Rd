@@ -45,33 +45,28 @@ These functions allow you to retrieve datasets from the umwelt.info metadata
 search API either by providing a search query or a complete URL.
 }
 \examples{
+\donttest{
 # Example 1: Fetching by a direct URL
-if (interactive()) {
-  api_url <- "https://md.umwelt.info/search/all?query=Luftqualität"
-  result_list <- fetch_by_url(api_url)
-}
+api_url <- "https://md.umwelt.info/search/all?query=Luftqualität"
+result_list <- fetch_by_url(api_url)
 
 # Example 2: Fetching by query string
 # For background how to build a query see https://md.umwelt.info/swagger-ui/#/search/text_search
 # If you want to know which facet values exist for a certain facet, you can use
 # fetch_facet_values (see example 5).
-if (interactive()) {
-  result_list <- fetch_by_query("organisation:/Land/Bayern/open.bydata AND Ozon AND license:/Offen")
-}
+result_list <- fetch_by_query("organisation:/Land/Bayern/open.bydata AND Ozon AND license:/Offen")
 
 # Example 3: Select subset of columns and unnest columns (here the column "resources" is unnested
 # into its subcolums "type", "url", "description", "direct_link" and "primary_content") and in a
 # second step "type" is further unnested into "path" and "label"
-if (interactive()) {
-  result_list <- fetch_by_query("(Ozon) AND organisation:/Land/Bayern/open.bydata")
-  colnames(result_list) # columns before unnesting
-  result_list <- result_list |>
-    tidyr::unnest(col = c("source")) |>
-    (\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
-    tidyr::unnest(col = c("resources")) |>
-    tidyr::unnest(col = c("type"))
-  colnames(result_list) # columns after unnesting)
-}
+result_list <- fetch_by_query("(Ozon) AND organisation:/Land/Bayern/open.bydata")
+colnames(result_list) # columns before unnesting
+result_list <- result_list |>
+  tidyr::unnest(col = c("source")) |>
+  (\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
+  tidyr::unnest(col = c("resources")) |>
+  tidyr::unnest(col = c("type"))
+colnames(result_list) # columns after unnesting)
 
 # Example 4: Fetching by a list of dataset IDs. This can e.g. be useful for downloading resources.
 # After using preview_resources you can select a subset of from the preview list using
@@ -86,17 +81,27 @@ for (i in 1:dim(datasets)[1]) {
   print(datasets[i,]$title)
 }
 
-# Example 5: Fetching all possible values for the facet name organisation. This can be e.g. useful
-# if you want to restrict the results to certain organisations when build your own query,
-# so you know which organisations are available.
+# Example 5: Fetching all possible values for the facet named 'organisation'. This can be e.g.
+# useful if you want to restrict the results to certain organisations when building
+# your own query, so you know which organisations are available.
 name <- "organisation"
 organisations <- fetch_facet_values(name)
 head(organisations)
 
 # Example 6: Fetch multiple facets at the same time
 # If you want to fetch more than one facet, the easiest way is to use fetch_by_query() for this.
-if (interactive()) {result_list  <- fetch_by_query(
+result_list  <- fetch_by_query(
  query =
  "organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder'")
+
+# Example 7: Unnest columns
+# When you unnest columns, currently in some cases errors occur using the arrow package.
+# In such cases, adjustments to the column types need to be made before unnesting them.
+result_list <- fetch_by_query(
+  query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
+)
+attr(result_list$resources, "ptype") <- NULL
+class(result_list$resources) <- "list"
+result_list <- tidyr::unnest(result_list, "resources", names_sep = "_")
 }
 }
