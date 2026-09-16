@@ -1,3 +1,7 @@
+# umweltapir 0.2.3
+
+* Check if ZSTD compression is available locally and re-route the Arrow IPC request accordingly. A message will be shown, if uncompressed data is requested.  
+
 # umweltapir 0.2.2
 
 * In some cases the unnesting does not work with arrow. In these cases the column type needs to be adjusted beforehand.

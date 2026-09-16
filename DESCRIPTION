@@ -1,6 +1,6 @@
 Package: umweltapir
 Title: Access 'umwelt.info' API
-Version: 0.2.2
+Version: 0.2.3
 Encoding: UTF-8
 Authors@R: 
     c(person(given = "Luise", family = "Quoß", email = "luise.quoss@uba.de", role = c("aut", "cre")),
@@ -23,11 +23,11 @@ Suggests: testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
 NeedsCompilation: no
-Packaged: 2026-08-24 09:12:23 UTC; ubuntu
+Packaged: 2026-09-16 11:00:00 UTC; ubuntu
 Author: Luise Quoß [aut, cre],
   Johannes Vogel [aut],
   Maximilian Berthold [aut],
   Nationales Zentrum für Umwelt- und Naturschutzinformationen [cph]
 Maintainer: Luise Quoß <luise.quoss@uba.de>
 Repository: CRAN
-Date/Publication: 2026-08-24 11:20:02 UTC
+Date/Publication: 2026-09-16 12:50:02 UTC

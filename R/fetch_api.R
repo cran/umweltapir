@@ -31,12 +31,12 @@
 #' # For background how to build a query see https://md.umwelt.info/swagger-ui/#/search/text_search
 #' # If you want to know which facet values exist for a certain facet, you can use
 #' # fetch_facet_values (see example 5).
-#' result_list <- fetch_by_query("organisation:/Land/Bayern/open.bydata AND Ozon AND license:/Offen")
+#' result_list <- fetch_by_query("organisation:/Land/Bayern/LfU AND Ozon AND license:/Offen")
 #'
 #' # Example 3: Select subset of columns and unnest columns (here the column "resources" is unnested
 #' # into its subcolums "type", "url", "description", "direct_link" and "primary_content") and in a
 #' # second step "type" is further unnested into "path" and "label"
-#' result_list <- fetch_by_query("(Ozon) AND organisation:/Land/Bayern/open.bydata")
+#' result_list <- fetch_by_query("Ozon AND organisation:/Land/Bayern/LfU")
 #' colnames(result_list) # columns before unnesting
 #' result_list <- result_list |>
 #'   tidyr::unnest(col = c("source")) |>
@@ -89,12 +89,20 @@ fetch_by_query <- function(query, language = "de", columns = NULL) {
   if (!language %in% c("de", "en")) {
     stop("Language must either be \"de\" or \"en\".")
   }
-  req <- httr2::request("https://md.umwelt.info/search/all?format=arrow_ipc") |>
-    httr2::req_url_query(query = query, language = language)
+
+  has_zstd <- arrow::codec_is_available("zstd")
+  if (has_zstd) {
+    req <- httr2::request("https://md.umwelt.info/search/all?format=arrow_ipc") |>
+      httr2::req_url_query(query = query, language = language)
+  } else {
+    req <- httr2::request("https://md.umwelt.info/search/all?format=arrow_ipc_no_zstd") |>
+      httr2::req_url_query(query = query, language = language)
+  }
 
   req <- .get_column_req(.check_columns(columns), req)
 
-  req$url |>
+  resp <- httr2::req_perform(req)
+  httr2::resp_body_raw(resp) |>
     arrow::read_ipc_stream()
 }
 
@@ -102,12 +110,20 @@ fetch_by_query <- function(query, language = "de", columns = NULL) {
 #' @export
 fetch_by_url <- function(url, columns = NULL) {
   url <- enc2utf8(url)
-  req <- httr2::request(url) |>
-    httr2::req_url_query(format = "arrow_ipc")
+  has_zstd <- arrow::codec_is_available("zstd")
+  req <- httr2::request(url)
+
+  if (has_zstd) {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc")
+  } else {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc_no_zstd")
+    message("No local ZSTD compression is available. Uncompressed data is being requested instead.")
+  }
 
   req <- .get_column_req(.check_columns(columns), req)
 
-  req$url |>
+  resp <- httr2::req_perform(req)
+  httr2::resp_body_raw(resp) |>
     arrow::read_ipc_stream()
 }
 
@@ -142,6 +158,7 @@ fetch_facet_values <- function(name = "type") {
     stop("Names must be one of: type, topic, organisation, license, language and resource_type.")
   }
 
+
   value_list <- httr2::request("https://md.umwelt.info") |>
     httr2::req_url_path_append("facet", name) |>
     httr2::req_perform() |>
@@ -157,6 +174,7 @@ fetch_facet_values <- function(name = "type") {
     httr2::req_perform() |>
     httr2::resp_body_string() |>
     jsonlite::fromJSON()
+
   valid_cols <- schema$components$schemas$Column$enum
   valid_cols
 }

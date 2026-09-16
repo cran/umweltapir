@@ -17,17 +17,17 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Johannes Vogel \email{johannes.vogel@uba.de}
+\strong{Maintainer}: Luise Quoß \email{luise.quoss@uba.de}
 
 Authors:
 \itemize{
+  \item Luise Quoß \email{luise.quoss@uba.de}
   \item Johannes Vogel \email{johannes.vogel@uba.de}
   \item Maximilian Berthold \email{maximilian.berthold@uba.de}
 }
 
 Other contributors:
 \itemize{
-  \item Luise Quoß \email{luise.quoss@uba.de} [contributor]
   \item Nationales Zentrum für Umwelt- und Naturschutzinformationen \email{umwelt.info@uba.de} [copyright holder]
 }
 

@@ -91,25 +91,42 @@ test_that(".check_columns error", {
 
 test_that(".get_column_req", {
   testthat::skip_if_offline()
+  has_zstd <- arrow::codec_is_available("zstd")
 
   url <- "https://md.umwelt.info/search/all?query=Luftqualität"
   columns <- c("id", "tags", "resources")
 
-  req <- httr2::request(url) |>
-    httr2::req_url_query(format = "arrow_ipc")
+  req <- httr2::request(url)
+  if (has_zstd) {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc")
+  } else {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc_no_zstd")
+    message("No local ZSTD compression is available. Uncompressed data is being requested instead.")
+  }
 
   req <- .get_column_req(.check_columns(columns), req)
-  expect_equal(req$url, "https://md.umwelt.info/search/all?query=Luftqualit%C3%A4t&format=arrow_ipc&columns=id&columns=tags&columns=resources")
+
+  if (has_zstd) {
+    expect_equal(req$url, "https://md.umwelt.info/search/all?query=Luftqualit%C3%A4t&format=arrow_ipc&columns=id&columns=tags&columns=resources")
+  } else {
+    expect_equal(req$url, "https://md.umwelt.info/search/all?query=Luftqualit%C3%A4t&format=arrow_ipc_no_zstd&columns=id&columns=tags&columns=resources")
+  }
 })
 
 test_that("correct unnesting", {
   testthat::skip_if_offline()
+  has_zstd <- arrow::codec_is_available("zstd")
 
   url <- "https://md.umwelt.info/search/all?query=Luftqualität"
   columns <- c("source", "id", "regions", "organisations", "resources")
 
-  req <- httr2::request(url) |>
-    httr2::req_url_query(format = "arrow_ipc")
+  req <- httr2::request(url)
+  if (has_zstd) {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc")
+  } else {
+    req <- req |> httr2::req_url_query(format = "arrow_ipc_no_zstd")
+    message("No local ZSTD compression is available. Uncompressed data is being requested instead.")
+  }
 
   req <- .get_column_req(.check_columns(columns), req)
 
@@ -120,4 +137,21 @@ test_that("correct unnesting", {
     tidyr::unnest("organisations", names_sep = "_")
 
   expect_type(df$organisations_label, "character")
+})
+
+test_that("unnest_and:filter empty tibble error", {
+  testthat::skip_if_offline()
+
+  url <- "https://md.umwelt.info/search/all?query=(Ozon)+AND+organisation%3A%2FLand%2FBayern%2Fopen.bydata"
+  results <- fetch_by_url(url, columns = "resource_only")
+
+  expect_error(
+    unnest_and_filter(
+      results,
+      formats = c("MicrosoftExcelSpreadsheet", "Csv"),
+      description_regex = "Ozon"
+    ),
+    regexp = "Empty data tibble",
+    fixed = TRUE
+  )
 })

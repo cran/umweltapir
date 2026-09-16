@@ -54,12 +54,12 @@ result_list <- fetch_by_url(api_url)
 # For background how to build a query see https://md.umwelt.info/swagger-ui/#/search/text_search
 # If you want to know which facet values exist for a certain facet, you can use
 # fetch_facet_values (see example 5).
-result_list <- fetch_by_query("organisation:/Land/Bayern/open.bydata AND Ozon AND license:/Offen")
+result_list <- fetch_by_query("organisation:/Land/Bayern/LfU AND Ozon AND license:/Offen")
 
 # Example 3: Select subset of columns and unnest columns (here the column "resources" is unnested
 # into its subcolums "type", "url", "description", "direct_link" and "primary_content") and in a
 # second step "type" is further unnested into "path" and "label"
-result_list <- fetch_by_query("(Ozon) AND organisation:/Land/Bayern/open.bydata")
+result_list <- fetch_by_query("Ozon AND organisation:/Land/Bayern/LfU")
 colnames(result_list) # columns before unnesting
 result_list <- result_list |>
   tidyr::unnest(col = c("source")) |>

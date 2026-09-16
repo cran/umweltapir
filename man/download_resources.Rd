@@ -50,11 +50,11 @@ Download all the resources attached to the datasets of a respective query:
 # If you want to proceed, you can initiate the download in the fourth and final step.
 if (interactive()) {
   url <-
-  "https://md.umwelt.info/search/all?query=(Ozon)+AND+organisation\%3A\%2FLand\%2FBayern\%2Fopen.bydata"
+  "https://md.umwelt.info/search/all?query=Ozon+AND+organisation\%3A\%2FLand\%2FBayern\%2FLfU"
   results <- fetch_by_url(url,
     columns = "resource_only"
   ) |>
-    unnest_and_filter(formats =  c("MicrosoftExcelSpreadsheet", "Csv"),
+    unnest_and_filter(formats =  "Zip",
     description_regex = "Ozon") |>
     preview_resources()
   results |> download_resources(base_dir = tempdir())

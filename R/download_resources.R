@@ -27,11 +27,11 @@
 #' # If you want to proceed, you can initiate the download in the fourth and final step.
 #' if (interactive()) {
 #'   url <-
-#'   "https://md.umwelt.info/search/all?query=(Ozon)+AND+organisation%3A%2FLand%2FBayern%2Fopen.bydata"
+#'   "https://md.umwelt.info/search/all?query=Ozon+AND+organisation%3A%2FLand%2FBayern%2FLfU"
 #'   results <- fetch_by_url(url,
 #'     columns = "resource_only"
 #'   ) |>
-#'     unnest_and_filter(formats =  c("MicrosoftExcelSpreadsheet", "Csv"),
+#'     unnest_and_filter(formats =  "Zip",
 #'     description_regex = "Ozon") |>
 #'     preview_resources()
 #'   results |> download_resources(base_dir = tempdir())
@@ -44,6 +44,9 @@ NULL
 unnest_and_filter <- function(data,
                               formats = c("Csv", "Zip", "Json", "JsonLd", "GeoJson", "Tsv", "Pdf", "MicrosoftExcelSpreadsheet"),
                               description_regex = NULL) {
+  if (nrow(data) == 0) {
+    stop("Empty data tibble. Nothing to unnest and filter.")
+  }
   res <- data |>
     dplyr::mutate(
       resources = purrr::map(
