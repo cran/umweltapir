@@ -6,19 +6,29 @@
 #' @param url A character string containing the full API request URL.
 #' @param query A character vector containing the search query (e.g., "Ozon").
 #' @param ids A list of character strings containing the ID(s) of datasets.
-#' @param name A character string containing the name of the facet for which all possible
-#'   values will be returned (list). These can be used to create a new query.
-#'   Possible values: type, topic, organisation, license, language and resource_type.
-#'   Default value: type.
+#' @param name A character string or vector containing the name(s) of the
+#'   facet(s) for which all possible values will be returned (list). These can
+#'   be used to create a new query. Possible values: type, topic, organisation,
+#'   license, language and resource_type. Default value: type.
 #' @param language A string to determine the language of the search results.
 #'   Possible values: de and en. Default: de (German).
-#' @param columns Either a vector of strings containing the selected columns or "resource_only" as a shortcut to select the columns "source", "id", "resources", "title" and "quality".
-#'   Possible values: source, id, title, description, types, comment, license, mandatory_registration,
-#'   organisations, persons, tags, regions, issued, modified, update_frequency, source_url, source_url_explainer, source_url_type,
-#'   machine_readable_source, alternatives, resources, language, bounding_boxes, time_ranges, global_identifier, quality, status, last_harvest, resource_only
+#' @param columns Either a vector of strings containing the selected columns or
+#'   "resource_only" as a shortcut to select the columns "source", "id",
+#'   "resources", "title" and "quality". Possible values: source, id, title,
+#'   description, types, comment, license, mandatory_registration,
+#'   organisations, persons, tags, regions, issued, modified, update_frequency,
+#'   source_url, source_url_explainer, source_url_type, machine_readable_source,
+#'   alternatives, resources, language, bounding_boxes, time_ranges,
+#'   global_identifier, quality, status, last_harvest, resource_only
+#' @param sampling_fraction A numeric value between 0 and 1. If set, randomly
+#'   yields only the given fraction of results.
 #'
-#' @returns A tibble containing the dataset entries. Returns an empty
-#'   tibble if no results are found.
+#' @returns
+#' A tibble containing the dataset entries. Returns an empty tibble if no
+#' results are found.
+#' @returns
+#' A tibble containing the dataset entries. Returns an empty tibble if no
+#' results are found.
 #'
 #' @name fetch_data
 #' @examples
@@ -39,23 +49,23 @@
 #' result_list <- fetch_by_query("Ozon AND organisation:/Land/Bayern/LfU")
 #' colnames(result_list) # columns before unnesting
 #' result_list <- result_list |>
-#'   tidyr::unnest(col = c("source")) |>
-#'   (\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
-#'   tidyr::unnest(col = c("resources")) |>
-#'   tidyr::unnest(col = c("type"))
+#' tidyr::unnest(col = c("source")) |>
+#' (\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
+#' tidyr::unnest(col = c("resources")) |>
+#' tidyr::unnest(col = c("type"))
 #' colnames(result_list) # columns after unnesting)
 #'
 #' # Example 4: Fetching by a list of dataset IDs. This can e.g. be useful for downloading resources.
 #' # After using preview_resources you can select a subset of from the preview list using
 #' # fetch_by_ids() and forward it as input to download_resources().
 #' ids <- c(
-#'   "uvk-be/-sen-uvk-umwelt-luft-luftqualitaet-",
-#'   "lanuk-nrw/-publikationen-publikation-bericht-ueber-die-luftqualitaet-im-jahre-2014",
-#'   "metaver-hb/7F0A29F5-ECBC-476D-9C99-DC1A6A8043D0"
+#' "uvk-be/-sen-uvk-umwelt-luft-luftqualitaet-",
+#' "lanuk-nrw/-publikationen-publikation-bericht-ueber-die-luftqualitaet-im-jahre-2014",
+#' "metaver-hb/7F0A29F5-ECBC-476D-9C99-DC1A6A8043D0"
 #' )
 #' datasets <- fetch_by_ids(ids)
 #' for (i in 1:dim(datasets)[1]) {
-#'   print(datasets[i,]$title)
+#' print(datasets[i,]$title)
 #' }
 #'
 #' # Example 5: Fetching all possible values for the facet named 'organisation'. This can be e.g.
@@ -68,35 +78,63 @@
 #' # Example 6: Fetch multiple facets at the same time
 #' # If you want to fetch more than one facet, the easiest way is to use fetch_by_query() for this.
 #' result_list  <- fetch_by_query(
-#'  query =
-#'  "organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder'")
+#' query =
+#' "organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder'")
 #'
 #' # Example 7: Unnest columns
 #' # When you unnest columns, currently in some cases errors occur using the arrow package.
 #' # In such cases, adjustments to the column types need to be made before unnesting them.
 #' result_list <- fetch_by_query(
-#'   query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
+#' query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
 #' )
 #' attr(result_list$resources, "ptype") <- NULL
 #' class(result_list$resources) <- "list"
 #' result_list <- tidyr::unnest(result_list, "resources", names_sep = "_")
 #' }
+#' # Example 8: Fetch a subset of all datasets
+#' result_list <- fetch_by_query('*', sampling_fraction = 0.00001)
 NULL
 
 #' @rdname fetch_data
 #' @export
-fetch_by_query <- function(query, language = "de", columns = NULL) {
+fetch_by_query <- function(
+  query,
+  language = "de",
+  columns = NULL,
+  sampling_fraction = NULL
+) {
   if (!language %in% c("de", "en")) {
     stop("Language must either be \"de\" or \"en\".")
   }
 
+  if (
+    !is.null(sampling_fraction) &&
+      !(is.numeric(sampling_fraction) &&
+        sampling_fraction >= 0 &&
+        sampling_fraction <= 1)
+  ) {
+    stop("The sampling_fraction must be a numeric value between 0 and 1.")
+  }
+
   has_zstd <- arrow::codec_is_available("zstd")
   if (has_zstd) {
-    req <- httr2::request("https://md.umwelt.info/search/all?format=arrow_ipc") |>
-      httr2::req_url_query(query = query, language = language)
+    req <- httr2::request(
+      "https://md.umwelt.info/search/all?format=arrow_ipc"
+    ) |>
+      httr2::req_url_query(
+        query = query,
+        language = language,
+        sampling_fraction = sampling_fraction
+      )
   } else {
-    req <- httr2::request("https://md.umwelt.info/search/all?format=arrow_ipc_no_zstd") |>
-      httr2::req_url_query(query = query, language = language)
+    req <- httr2::request(
+      "https://md.umwelt.info/search/all?format=arrow_ipc_no_zstd"
+    ) |>
+      httr2::req_url_query(
+        query = query,
+        language = language,
+        sampling_fraction = sampling_fraction
+      )
   }
 
   req <- .get_column_req(.check_columns(columns), req)
@@ -108,16 +146,35 @@ fetch_by_query <- function(query, language = "de", columns = NULL) {
 
 #' @rdname fetch_data
 #' @export
-fetch_by_url <- function(url, columns = NULL) {
+fetch_by_url <- function(url, columns = NULL, sampling_fraction = NULL) {
+  if (
+    !is.null(sampling_fraction) &&
+      !(is.numeric(sampling_fraction) &&
+        sampling_fraction >= 0 &&
+        sampling_fraction <= 1)
+  ) {
+    stop("The sampling_fraction must be a numeric value between 0 and 1.")
+  }
+
   url <- enc2utf8(url)
   has_zstd <- arrow::codec_is_available("zstd")
   req <- httr2::request(url)
 
   if (has_zstd) {
-    req <- req |> httr2::req_url_query(format = "arrow_ipc")
+    req <- req |>
+      httr2::req_url_query(
+        format = "arrow_ipc",
+        sampling_fraction = sampling_fraction
+      )
   } else {
-    req <- req |> httr2::req_url_query(format = "arrow_ipc_no_zstd")
-    message("No local ZSTD compression is available. Uncompressed data is being requested instead.")
+    req <- req |>
+      httr2::req_url_query(
+        format = "arrow_ipc_no_zstd",
+        sampling_fraction = sampling_fraction
+      )
+    message(
+      "No local ZSTD compression is available. Uncompressed data is being requested instead."
+    )
   }
 
   req <- .get_column_req(.check_columns(columns), req)
@@ -141,7 +198,10 @@ fetch_by_ids <- function(ids) {
       httr2::req_perform() |>
       httr2::resp_body_string()
 
-    page <- jsonlite::stream_in(textConnection(subset, encoding = "UTF-8"), verbose = FALSE)
+    page <- jsonlite::stream_in(
+      textConnection(subset, encoding = "UTF-8"),
+      verbose = FALSE
+    )
 
     dataset_list[[i]] <- page
     i <- i + 1
@@ -153,18 +213,42 @@ fetch_by_ids <- function(ids) {
 
 #' @rdname fetch_data
 #' @export
-fetch_facet_values <- function(name = "type") {
-  if (!name %in% c("type", "topic", "organisation", "license", "language", "resource_type")) {
-    stop("Names must be one of: type, topic, organisation, license, language and resource_type.")
+fetch_facet_values <- function(name = "type", language = "de") {
+  allowed <- c(
+    "type",
+    "topic",
+    "organisation",
+    "license",
+    "language",
+    "resource_type"
+  )
+  invalid <- setdiff(name, allowed)
+
+  if (!language %in% c("de", "en")) {
+    stop("Language must either be \"de\" or \"en\".")
   }
 
+  if (length(invalid) > 0) {
+    stop(
+      "Names must be one of: type, topic, organisation, license, language and resource_type."
+    )
+  }
 
-  value_list <- httr2::request("https://md.umwelt.info") |>
-    httr2::req_url_path_append("facet", name) |>
-    httr2::req_perform() |>
-    httr2::resp_body_string()
+  results <- lapply(name, function(facet_value) {
+    response <- httr2::request("https://md.umwelt.info") |>
+      httr2::req_url_path_append("facet", facet_value) |>
+      httr2::req_url_query(language = language) |>
+      httr2::req_perform() |>
+      httr2::resp_body_string()
 
-  jsonlite::fromJSON(value_list)
+    jsonlite::fromJSON(response)
+  })
+
+  if (length(name) == 1L) {
+    return(results[[1L]])
+  }
+
+  stats::setNames(results, name)
 }
 
 #' Internal helper to get valid columns
@@ -179,7 +263,6 @@ fetch_facet_values <- function(name = "type") {
   valid_cols
 }
 
-
 #' Internal helper to check column names
 #' @noRd
 .check_columns <- function(columns) {
@@ -189,11 +272,15 @@ fetch_facet_values <- function(name = "type") {
 
   valid_cols <- .get_valid_cols()
 
-  if (!all(columns %in% valid_cols)) { # results in true even if columns = NULL
+  if (!all(columns %in% valid_cols)) {
+    # results in true even if columns = NULL
     invalid <- setdiff(columns, valid_cols)
     stop(
-      "Invalid column(s): ", paste(invalid, collapse = ", "), ".\n",
-      "Columns must be one or several of: ", paste(valid_cols, collapse = ", "),
+      "Invalid column(s): ",
+      paste(invalid, collapse = ", "),
+      ".\n",
+      "Columns must be one or several of: ",
+      paste(valid_cols, collapse = ", "),
       call. = FALSE
     )
   }
@@ -206,10 +293,14 @@ fetch_facet_values <- function(name = "type") {
 .get_column_req <- function(columns, req) {
   if (!is.null(columns)) {
     # Create a named list where every element is named "columns"
-    query_list <- stats::setNames(as.list(columns), rep("columns", length(columns)))
+    query_list <- stats::setNames(
+      as.list(columns),
+      rep("columns", length(columns))
+    )
 
     # Use !!! to splice the list into req_url_query
-    req <- req |> httr2::req_url_query(!!!query_list)
+    req <- req |>
+      httr2::req_url_query(!!!query_list)
   } else {
     req
   }

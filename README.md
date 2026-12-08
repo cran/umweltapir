@@ -18,7 +18,7 @@ model](https://md.umwelt.info/swagger-ui/#/) where the [search for
 multiple
 datasets](https://md.umwelt.info/swagger-ui/#/search/text_search) is
 explained. See also the [article on our
-portal](https://umwelt.info/artikel/r-und-python-pakete) for further
+portal](https://umwelt.info/de/artikel/r-und-python-pakete/) for further
 details.
 
 ## Installation
@@ -111,7 +111,7 @@ respective query To download the resources the workflow contains four
 steps. First you fetch the list of all datasets belonging to your query.
 The input link for the query can be generated in the interface of
 <https://umwelt.info>. See the
-[tutorial](https://umwelt.info/artikel/so-laden-sie-daten-bei-umweltinfo-mit-python-und-r-herunter)
+[tutorial](https://umwelt.info/de/artikel/so-laden-sie-daten-bei-umweltinfo-mit-python-und-r-herunter/)
 for further details. In a second step the required columns are unnested
 and you can optionally filter for certain file formats (in the example
 here “MicrosoftExcelSpreadsheet” and “Csv”) and create a subset of only

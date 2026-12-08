@@ -1,3 +1,8 @@
+# umweltapir 0.2.4
+
+* Include the sampling fraction for fetch_by_url and fetch_by_query.
+* Include the language argument for fetch_face_values and allow for multiple facet-names.
+
 # umweltapir 0.2.3
 
 * Check if ZSTD compression is available locally and re-route the Arrow IPC request accordingly. A message will be shown, if uncompressed data is requested.  

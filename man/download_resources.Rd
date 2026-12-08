@@ -18,14 +18,20 @@ preview_resources(data_preprocessed)
 download_resources(data_preprocessed, base_dir = tempdir())
 }
 \arguments{
-\item{data}{An unnested and optionally filtered R dataframe which is written as output by one of the functions fetch_by_url, fetch_by_query or fetch_by_id}
+\item{data}{An unnested and optionally filtered R dataframe which is written
+as output by one of the functions fetch_by_url, fetch_by_query or
+fetch_by_id}
 
-\item{formats}{A list of strings indicating accepted output formats of the recoures
-Possible values: see ResourceType in the list of Schemas at the bottom of the API documentation at    https://md.umwelt.info/swagger-ui/ to get a list of existing formats}
+\item{formats}{A list of strings indicating accepted output formats of the
+recoures Possible values: see ResourceType in the list of Schemas at the
+bottom of the API documentation at https://md.umwelt.info/swagger-ui/ to
+get a list of existing formats}
 
-\item{description_regex}{A string to filter only resources with a description containing the string}
+\item{description_regex}{A string to filter only resources with a description
+containing the string}
 
-\item{data_preprocessed}{An unnested and optionally filtered R dataframe which is written as output by unnest_and_filter}
+\item{data_preprocessed}{An unnested and optionally filtered R dataframe
+which is written as output by unnest_and_filter}
 
 \item{base_dir}{A directory where downloaded resources should be stored.}
 }
@@ -49,14 +55,11 @@ Download all the resources attached to the datasets of a respective query:
 # Third, you create a preview of the resulting resources which would be downloaded.
 # If you want to proceed, you can initiate the download in the fourth and final step.
 if (interactive()) {
-  url <-
-  "https://md.umwelt.info/search/all?query=Ozon+AND+organisation\%3A\%2FLand\%2FBayern\%2FLfU"
-  results <- fetch_by_url(url,
-    columns = "resource_only"
-  ) |>
-    unnest_and_filter(formats =  "Zip",
-    description_regex = "Ozon") |>
+  url <- "https://md.umwelt.info/search/all?query=Ozon+AND+organisation\%3A\%2FLand\%2FBayern\%2FLfU"
+  results <- fetch_by_url(url, columns = "resource_only") |>
+    unnest_and_filter(formats = "Zip", description_regex = "Ozon") |>
     preview_resources()
-  results |> download_resources(base_dir = tempdir())
+  results |>
+    download_resources(base_dir = tempdir())
 }
 }

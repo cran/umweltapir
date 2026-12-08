@@ -8,13 +8,18 @@
 \alias{fetch_facet_values}
 \title{Fetch data from umwelt.info}
 \usage{
-fetch_by_query(query, language = "de", columns = NULL)
+fetch_by_query(
+  query,
+  language = "de",
+  columns = NULL,
+  sampling_fraction = NULL
+)
 
-fetch_by_url(url, columns = NULL)
+fetch_by_url(url, columns = NULL, sampling_fraction = NULL)
 
 fetch_by_ids(ids)
 
-fetch_facet_values(name = "type")
+fetch_facet_values(name = "type", language = "de")
 }
 \arguments{
 \item{query}{A character vector containing the search query (e.g., "Ozon").}
@@ -22,23 +27,33 @@ fetch_facet_values(name = "type")
 \item{language}{A string to determine the language of the search results.
 Possible values: de and en. Default: de (German).}
 
-\item{columns}{Either a vector of strings containing the selected columns or "resource_only" as a shortcut to select the columns "source", "id", "resources", "title" and "quality".
-Possible values: source, id, title, description, types, comment, license, mandatory_registration,
-organisations, persons, tags, regions, issued, modified, update_frequency, source_url, source_url_explainer, source_url_type,
-machine_readable_source, alternatives, resources, language, bounding_boxes, time_ranges, global_identifier, quality, status, last_harvest, resource_only}
+\item{columns}{Either a vector of strings containing the selected columns or
+"resource_only" as a shortcut to select the columns "source", "id",
+"resources", "title" and "quality". Possible values: source, id, title,
+description, types, comment, license, mandatory_registration,
+organisations, persons, tags, regions, issued, modified, update_frequency,
+source_url, source_url_explainer, source_url_type, machine_readable_source,
+alternatives, resources, language, bounding_boxes, time_ranges,
+global_identifier, quality, status, last_harvest, resource_only}
+
+\item{sampling_fraction}{A numeric value between 0 and 1. If set, randomly
+yields only the given fraction of results.}
 
 \item{url}{A character string containing the full API request URL.}
 
 \item{ids}{A list of character strings containing the ID(s) of datasets.}
 
-\item{name}{A character string containing the name of the facet for which all possible
-values will be returned (list). These can be used to create a new query.
-Possible values: type, topic, organisation, license, language and resource_type.
-Default value: type.}
+\item{name}{A character string or vector containing the name(s) of the
+facet(s) for which all possible values will be returned (list). These can
+be used to create a new query. Possible values: type, topic, organisation,
+license, language and resource_type. Default value: type.}
 }
 \value{
-A tibble containing the dataset entries. Returns an empty
-tibble if no results are found.
+A tibble containing the dataset entries. Returns an empty tibble if no
+results are found.
+
+A tibble containing the dataset entries. Returns an empty tibble if no
+results are found.
 }
 \description{
 These functions allow you to retrieve datasets from the umwelt.info metadata
@@ -62,23 +77,23 @@ result_list <- fetch_by_query("organisation:/Land/Bayern/LfU AND Ozon AND licens
 result_list <- fetch_by_query("Ozon AND organisation:/Land/Bayern/LfU")
 colnames(result_list) # columns before unnesting
 result_list <- result_list |>
-  tidyr::unnest(col = c("source")) |>
-  (\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
-  tidyr::unnest(col = c("resources")) |>
-  tidyr::unnest(col = c("type"))
+tidyr::unnest(col = c("source")) |>
+(\(df) df[, c("source", "id", "resources", "title", "quality"), drop = FALSE])() |>
+tidyr::unnest(col = c("resources")) |>
+tidyr::unnest(col = c("type"))
 colnames(result_list) # columns after unnesting)
 
 # Example 4: Fetching by a list of dataset IDs. This can e.g. be useful for downloading resources.
 # After using preview_resources you can select a subset of from the preview list using
 # fetch_by_ids() and forward it as input to download_resources().
 ids <- c(
-  "uvk-be/-sen-uvk-umwelt-luft-luftqualitaet-",
-  "lanuk-nrw/-publikationen-publikation-bericht-ueber-die-luftqualitaet-im-jahre-2014",
-  "metaver-hb/7F0A29F5-ECBC-476D-9C99-DC1A6A8043D0"
+"uvk-be/-sen-uvk-umwelt-luft-luftqualitaet-",
+"lanuk-nrw/-publikationen-publikation-bericht-ueber-die-luftqualitaet-im-jahre-2014",
+"metaver-hb/7F0A29F5-ECBC-476D-9C99-DC1A6A8043D0"
 )
 datasets <- fetch_by_ids(ids)
 for (i in 1:dim(datasets)[1]) {
-  print(datasets[i,]$title)
+print(datasets[i,]$title)
 }
 
 # Example 5: Fetching all possible values for the facet named 'organisation'. This can be e.g.
@@ -91,17 +106,19 @@ head(organisations)
 # Example 6: Fetch multiple facets at the same time
 # If you want to fetch more than one facet, the easiest way is to use fetch_by_query() for this.
 result_list  <- fetch_by_query(
- query =
- "organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder'")
+query =
+"organisation:/Bund/Destatis OR organisation:'/Land/Statistische Ämter des Bundes und der Länder'")
 
 # Example 7: Unnest columns
 # When you unnest columns, currently in some cases errors occur using the arrow package.
 # In such cases, adjustments to the column types need to be made before unnesting them.
 result_list <- fetch_by_query(
-  query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
+query = "type:'/Daten und Messstellen/Wasser/Flüsse' AND measuring_station:true"
 )
 attr(result_list$resources, "ptype") <- NULL
 class(result_list$resources) <- "list"
 result_list <- tidyr::unnest(result_list, "resources", names_sep = "_")
 }
+# Example 8: Fetch a subset of all datasets
+result_list <- fetch_by_query('*', sampling_fraction = 0.00001)
 }
